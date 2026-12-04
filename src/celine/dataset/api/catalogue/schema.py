@@ -1,7 +1,16 @@
 # dataset/catalogue/schema.py
 from __future__ import annotations
 from typing import Optional, Dict, Any, List
-from pydantic import BaseModel, Field, field_validator, model_validator, ConfigDict
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializationInfo,
+    SerializerFunctionWrapHandler,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 
 
 class BackendConfig(BaseModel):
@@ -18,6 +27,24 @@ class BackendConfig(BaseModel):
     fiware_service: Optional[str] = None
     fiware_service_path: Optional[str] = None
     entity_type: Optional[str] = None
+
+    # Settings a backend plugin reads for itself. The service stores and returns
+    # them and never interprets them.
+    options: Optional[Dict[str, Any]] = None
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_options(
+        self, handler: SerializerFunctionWrapHandler, info: SerializationInfo
+    ):
+        # No return annotation: it keeps the model's own serialization schema.
+        # The import CLI sends, and `POST /admin/catalogue` stores, a full
+        # `model_dump()`. Without this every entry would gain `"options": null`;
+        # with it an entry that states no options dumps, travels and is stored
+        # exactly as before the field existed.
+        data = handler(self)
+        if isinstance(data, dict) and data.get("options") is None:
+            data.pop("options", None)
+        return data
 
 
 class ContactPoint(BaseModel):

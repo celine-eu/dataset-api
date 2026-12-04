@@ -68,6 +68,22 @@ datasets:
     landing_page: https://example.org/docs   # from documentation_url
 ```
 
+`backend_config` may carry `options`, a free-form mapping for a backend plugin's own
+settings:
+
+```yaml
+    backend_config:
+      table: ds_dev_gold.example
+      options: {engine: example, limits: {rows: 500}}
+```
+
+The service validates only that it is a mapping, stores it with the entry and never
+reads it; a plugin reads it from `DatasetEntry.backend_config["options"]`. An entry
+that states no `options` is sent and stored exactly as before the field existed (no
+`options` key), and an import without it removes options a previous import set.
+`export governance` does not write it: `governance.yaml` has no backend block, so
+options are added in the catalogue YAML.
+
 `title` and `backend_type` are required. `access_level`, when given, must be one of
 `open`, `internal`, `restricted`, `secret` (any case); an entry that states none is
 stored as `internal`. `classification` becomes the keyword

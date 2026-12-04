@@ -510,6 +510,28 @@ async def _service_headers() -> dict[str, str]:
     return {"Authorization": f"Bearer {(await provider.get_token()).access_token}"}
 
 
+def connector_base_url(participant_id: Optional[str] = None) -> str:
+    """The internal base URL of the dataspace connector serving `participant_id`.
+
+    Public for plugin routes that call the connector's `/internal/*` API. With no
+    `CONNECTOR_INTERNAL_URLS` map, every participant resolves to
+    `CONNECTOR_INTERNAL_URL`; with a map, an unlisted participant is refused with
+    `401` rather than sent to the default connector. `503` when dataspace mode
+    has no connector configured. The URL has no trailing slash.
+    """
+    return _connector_base(participant_id)
+
+
+async def connector_service_headers() -> dict[str, str]:
+    """Headers authenticating this service to the connector's `/internal/*` API.
+
+    Public for plugin routes. A bearer token from this service's own OIDC client
+    credentials (`CELINE_OIDC_*`); an empty mapping when no client is configured,
+    in which case the connector refuses the call.
+    """
+    return await _service_headers()
+
+
 async def audit_query(
     *,
     dataset_id: str,

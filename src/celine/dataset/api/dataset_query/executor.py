@@ -120,6 +120,52 @@ def _check_row_policy(
         audit.reasons[ds.dataset_id] = "row_policy_undeclared"
 
 
+def check_row_policy(
+    ds: DatasetEntry,
+    ref_table: str | None = None,
+    layers: Dict[str, List[dict]] | None = None,
+    audit: ReadAudit | None = None,
+) -> Dict[str, List[dict]]:
+    """Apply the host's row-policy gate to one dataset, for a plugin route.
+
+    The public form of the check `POST /query` runs before any row filter: a
+    layer declaring `deny_all` refuses the dataset (`403 row_policy_denied`); a
+    layer declaring nothing admits every row on an `open` dataset and otherwise
+    follows `ROW_FILTERS_DEFAULT` (`deny`: `403 row_policy_undeclared`; `allow`:
+    served, logged, and recorded on `audit` when one is given).
+
+    Args:
+        ds: the catalogue entry, as `resolve_datasets_for_tables` returns it,
+            after `enforce_dataset_access` admitted the caller.
+        ref_table: the name used in refusal messages; defaults to the
+            dataset id.
+        layers: the `person` / `organization` row-filter layers. When omitted
+            they are read from the entry's governance declaration, as the query
+            path reads them; an unreadable declaration is refused with
+            `403 row_filter_unenforceable`, never read as none.
+        audit: the request's read audit, if the route keeps one.
+
+    Returns:
+        The layers checked, so the route can apply the handlers they name.
+
+    Raises:
+        Refused: an `HTTPException` naming its audit `reason`.
+    """
+    name = ref_table or ds.dataset_id
+    if layers is None:
+        try:
+            layers = split_layers(ds, get_row_filter_specs(ds))
+        except RowFilterSpecError as exc:
+            logger.error("Unreadable row filters: %s", exc)
+            raise Refused(
+                403,
+                f"Row filters of {name} cannot be read, so no rows may be served",
+                reason="row_filter_unenforceable",
+            ) from exc
+    _check_row_policy(ds, name, layers, audit)
+    return layers
+
+
 # ---------------------------------------------------------------------------
 # Main executor
 # ---------------------------------------------------------------------------

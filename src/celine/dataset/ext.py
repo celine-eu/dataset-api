@@ -33,6 +33,10 @@ from celine.dataset.api.dataset_query.renderers import (
     get_renderer_registry,
 )
 
+from celine.dataset.api.dataset_query.executor import check_row_policy
+from celine.dataset.security.audit import Refused
+from celine.dataset.security.edr import connector_base_url, connector_service_headers
+
 from celine.dataset.schemas.dataset_query import DatasetQueryModel, DatasetQueryResult
 
 from celine.dataset.db.engine import get_datasets_session, get_session
@@ -61,6 +65,10 @@ __all__ = [
     "RendererRefused",
     "RendererRegistry",
     "get_renderer_registry",
+    "check_row_policy",
+    "Refused",
+    "connector_base_url",
+    "connector_service_headers",
     "DatasetQueryModel",
     "DatasetQueryResult",
     "get_session",

@@ -190,4 +190,24 @@ The catalogue **never creates** physical data.
 - output renderers: the `celine.dataset.renderers` entry-point group — other
   representations of a `POST /query` result, on request only
   ([output-renderers.md](output-renderers.md))
-- the public API for extensions: `celine.dataset.ext`
+- the public API for extensions: `celine.dataset.ext`. Besides the registries and
+  models, it gives a plugin route what the host's own query path uses:
+  - `check_row_policy(ds, ref_table=None, layers=None, audit=None)` — the row-policy
+    gate for one dataset, after `enforce_dataset_access` admitted the caller. Without
+    `layers` it reads the entry's `person` / `organization` layers as `POST /query`
+    does; it refuses with `Refused` (`403 row_policy_denied`, `row_policy_undeclared`
+    or `row_filter_unenforceable`) and otherwise returns the layers, so the route can
+    apply the handlers they name. It narrows nothing itself.
+  - `connector_base_url(participant_id=None)` — the internal URL of the dataspace
+    connector serving that participant (`CONNECTOR_INTERNAL_URL`, or its entry in
+    `CONNECTOR_INTERNAL_URLS`; an unlisted participant is `401`, no connector `503`).
+  - `await connector_service_headers()` — the bearer header authenticating this
+    service to the connector's `/internal/*` API (empty when no OIDC client is set).
+  - `Refused` — the `HTTPException` the gates raise, carrying its audit `reason`.
+
+  The underscored names these wrap (`executor._check_row_policy`,
+  `security.edr._connector_base`, `security.edr._service_headers`) still work but are
+  internal; import the public ones.
+- backend settings for plugins: `backend_config.options`, a free-form mapping stored
+  with the catalogue entry and never read by the service
+  ([catalogue-management.md](catalogue-management.md#import-format))
