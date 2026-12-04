@@ -26,6 +26,13 @@ from celine.dataset.api.dataset_query.row_filters.keys import (
     values_of_type,
 )
 
+from celine.dataset.api.dataset_query.renderers import (
+    Renderer,
+    RendererRefused,
+    RendererRegistry,
+    get_renderer_registry,
+)
+
 from celine.dataset.schemas.dataset_query import DatasetQueryModel, DatasetQueryResult
 
 from celine.dataset.db.engine import get_datasets_session, get_session
@@ -50,6 +57,10 @@ __all__ = [
     "get_row_filter_registry",
     "split_key",
     "values_of_type",
+    "Renderer",
+    "RendererRefused",
+    "RendererRegistry",
+    "get_renderer_registry",
     "DatasetQueryModel",
     "DatasetQueryResult",
     "get_session",

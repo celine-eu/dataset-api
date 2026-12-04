@@ -3,14 +3,18 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Header, Request
+from fastapi import APIRouter, Depends, Header, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from celine.dataset.db.engine import get_session, get_datasets_session
 from celine.dataset.schemas.dataset_query import DatasetQueryModel, DatasetQueryResult
 from celine.dataset.security.audit import QUERY, ReadAudit, dataspace_caller
 from celine.dataset.security.auth import get_optional_user
-from celine.dataset.api.dataset_query.executor import execute_query
+from celine.dataset.api.dataset_query.executor import execute_query_with_datasets
+from celine.dataset.api.dataset_query.renderers import (
+    get_renderer_registry,
+    render_result,
+)
 from celine.dataset.security.edr import (
     EDRRequestContext,
     dataspace_mode,
@@ -40,6 +44,15 @@ async def query_post(
     edc_transfer_process_id: Optional[str] = Header(default=None),
     edc_purpose: Optional[str] = Header(default=None),
     edc_bpn: Optional[str] = Header(default=None),
+    output_format: Optional[str] = Query(
+        default=None,
+        alias="format",
+        description=(
+            "Name of a registered output renderer (e.g. `csv`). Omitted, or "
+            "`json`, returns the JSON result. An `Accept` header naming a "
+            "renderer's media type selects it too."
+        ),
+    ),
 ):
     # `Edc-Contract-Agreement-Id` selects dataspace mode. Its absence is the
     # ordinary path — user auth and policies — which this change leaves alone.
@@ -54,6 +67,11 @@ async def query_post(
     # One audit record per dataset, naming who read it (GS-01) or
     # who was refused and why (GS-02).
     with ReadAudit(QUERY, request=request, caller=user) as audit:
+        # Opt-in only: no `format` and no `Accept` naming a renderer leaves the
+        # JSON response exactly as it was. Chosen before the query runs, so an
+        # unknown `format` (400) reads nothing.
+        renderer = get_renderer_registry().select(request, output_format)
+
         edr_context: Optional[EDRRequestContext] = None
         if dataspace_mode(edc_contract_agreement_id):
             # Both identities come from the **verified** token, never from a header:
@@ -71,7 +89,7 @@ async def query_post(
                 purpose=[p.strip() for p in (edc_purpose or "").split(",") if p.strip()],
             )
 
-        return await execute_query(
+        result, datasets = await execute_query_with_datasets(
             catalogue_db=catalogue_db,
             datasets_db=datasets_db,
             raw_sql=body.sql,
@@ -82,3 +100,9 @@ async def query_post(
             skip_count=body.skip_count,
             audit=audit,
         )
+        if renderer is None:
+            return result
+        # After row filters and consent: the renderer sees the rows this caller
+        # may read and nothing else. Inside the audit, so a renderer's refusal
+        # (406) is recorded as the outcome rather than as a served read.
+        return await render_result(renderer, result, datasets, request)

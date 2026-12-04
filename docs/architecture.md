@@ -187,4 +187,7 @@ The catalogue **never creates** physical data.
 - routes: the `celine.dataset.routes` entry-point group
 - row-filter handlers: the `celine.dataset.row_filters` entry-point group, or
   `ROW_FILTERS_MODULES`
+- output renderers: the `celine.dataset.renderers` entry-point group — other
+  representations of a `POST /query` result, on request only
+  ([output-renderers.md](output-renderers.md))
 - the public API for extensions: `celine.dataset.ext`

@@ -52,6 +52,11 @@ Notes:
 statement yields after row filters (`null` with `skip_count`); `limit` and
 `offset` echo the values actually applied.
 
+This JSON is the response unless the client asks for another representation, with
+`?format=<name>` or an `Accept` naming a registered renderer's media type. Renderers are
+plugins; without one installed, or without the request asking, nothing changes. See
+[output-renderers.md](output-renderers.md).
+
 ---
 
 ## SQL Validation Rules

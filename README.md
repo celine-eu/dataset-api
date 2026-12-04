@@ -203,6 +203,7 @@ Dataset-api reads governance rules resolved by `celine.governance.GovernanceReso
 - [Query engine](docs/query-engine.md)
 - [Dataspace row filters](docs/dataspace-row-filters.md)
 - [DPS data plane](docs/dps-data-plane.md)
+- [Output renderers](docs/output-renderers.md)
 
 Published at [celine-eu.github.io](https://celine-eu.github.io/projects/dataset-api/).
 

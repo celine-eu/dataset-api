@@ -191,8 +191,39 @@ async def execute_query(
     skip_count: bool = False,
     audit: ReadAudit | None = None,
 ) -> DatasetQueryResult:
+    """Execute a validated SQL query; see `execute_query_with_datasets`."""
+    result, _ = await execute_query_with_datasets(
+        catalogue_db=catalogue_db,
+        datasets_db=datasets_db,
+        raw_sql=raw_sql,
+        limit=limit,
+        offset=offset,
+        user=user,
+        edr_context=edr_context,
+        skip_count=skip_count,
+        audit=audit,
+    )
+    return result
+
+
+async def execute_query_with_datasets(
+    *,
+    catalogue_db: AsyncSession,
+    datasets_db: AsyncSession,
+    raw_sql: Optional[str],
+    limit: int,
+    offset: int,
+    user: Optional[AuthenticatedUser],
+    edr_context: Optional[EDRRequestContext] = None,
+    skip_count: bool = False,
+    audit: ReadAudit | None = None,
+) -> tuple[DatasetQueryResult, list[DatasetEntry]]:
     """
     Execute a validated SQL query against a dataset.
+
+    Returns the result and the `DatasetEntry`s the statement read, once each,
+    ordered by `dataset_id` — the entries governance checked, handed on so an
+    output renderer can read their catalogue metadata without a second lookup.
 
     Guarantees:
     - dataset access enforced (OPA / disclosure)
@@ -638,10 +669,15 @@ async def execute_query(
                 decision_ref=edr_decision.decision_ref if edr_decision else None,
             )
 
-    return DatasetQueryResult(
-        items=items,
-        offset=offset,
-        limit=limit,
-        count=len(items),
-        total=total,
+    read = {entry.dataset_id: entry for entry in datasets.values()}
+
+    return (
+        DatasetQueryResult(
+            items=items,
+            offset=offset,
+            limit=limit,
+            count=len(items),
+            total=total,
+        ),
+        [read[dataset_id] for dataset_id in sorted(read)],
     )
