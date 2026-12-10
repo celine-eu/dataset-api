@@ -2,6 +2,17 @@
 
 <!-- version list -->
 
+## v1.12.0 (2026-12-10)
+
+### Features
+
+- Add output renderer plugin
+  ([`ebed259`](https://github.com/celine-eu/dataset-api/commit/ebed2595da43416d07214621a58b38cac7fe7c98))
+
+- Backend options for plugins and public plugin helpers in celine.dataset.ext
+  ([`73ac750`](https://github.com/celine-eu/dataset-api/commit/73ac7505c09696779a1af9566777020e953206f5))
+
+
 ## v1.11.0 (2026-10-19)
 
 ### Bug Fixes
