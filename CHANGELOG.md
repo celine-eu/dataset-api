@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v1.12.1 (2026-12-22)
+
+### Bug Fixes
+
+- **deps**: Anyio and certifi to their CVE-fixed releases
+  ([`c02eae2`](https://github.com/celine-eu/dataset-api/commit/c02eae264fb5599c2285b1950c3c7f3426f1cf62))
+
+
 ## v1.12.0 (2026-12-10)
 
 ### Features
